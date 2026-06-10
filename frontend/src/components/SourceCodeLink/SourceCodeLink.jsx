@@ -1,3 +1,4 @@
+// Updated: link points to ByteDance website
 function SourceCodeLink({ left, right }) {
   const position = left ? "left" : right ? "right" : "";
 
@@ -6,7 +7,9 @@ function SourceCodeLink({ left, right }) {
       <li className="nav-item">
         <a
           className="nav-link"
-          href="https://github.com/TonyMckes/conduit-realworld-example-app"
+          href="https://www.bytedance.com/"
+          target="_blank"
+          rel="noopener noreferrer"
         >
           <i className="ion-social-github"></i> Source code
         </a>
