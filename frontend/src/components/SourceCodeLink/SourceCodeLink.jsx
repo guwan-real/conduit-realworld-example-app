@@ -1,3 +1,4 @@
+// Updated: link points to ByteDance website
 function SourceCodeLink({ left, right }) {
   const position = left ? "left" : right ? "right" : "";
 
