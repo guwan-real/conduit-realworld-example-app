@@ -48,16 +48,16 @@ function ArticleEditorForm() {
     setForm((form) => ({ ...form, tagList: value.split(/,| /) }));
   };
 
-  const formSubmit = (e) => {
+  const formSubmit = (e, status = "published") => {
     e.preventDefault();
 
-    setArticle({ headers, slug, body, description, tagList, title })
+    setArticle({ headers, slug, body, description, status, tagList, title })
       .then((slug) => navigate(`/article/${slug}`))
       .catch(setErrorMessage);
   };
 
   return (
-    <form onSubmit={formSubmit}>
+    <form onSubmit={(e) => formSubmit(e, "published")}>
       <fieldset>
         {errorMessage && <span className="error-messages">{errorMessage}</span>}
         <FormFieldset
@@ -99,9 +99,18 @@ function ArticleEditorForm() {
           <div className="tag-list"></div>
         </FormFieldset>
 
-        <button className="btn btn-lg pull-xs-right btn-primary" type="submit">
-          {slug ? "Update Article" : "Publish Article"}
-        </button>
+        <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+          <button
+            className="btn btn-lg btn-outline-secondary"
+            type="button"
+            onClick={(e) => formSubmit(e, "draft")}
+          >
+            Save Draft
+          </button>
+          <button className="btn btn-lg btn-primary" type="submit">
+            {slug ? "Update Article" : "Publish Article"}
+          </button>
+        </div>
       </fieldset>
     </form>
   );
