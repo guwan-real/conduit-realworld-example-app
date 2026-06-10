@@ -32,7 +32,21 @@ function ArticlesPreview({ articles, loading, updateArticles }) {
             state={article}
             className="preview-link"
           >
-            <h1>{article.title}</h1>
+            <h1>
+              {article.title}
+              {article.status === "draft" && (
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "#999",
+                    marginLeft: "8px",
+                    fontWeight: "normal",
+                  }}
+                >
+                  [Draft]
+                </span>
+              )}
+            </h1>
             <p>{article.description}</p>
             <span>Read more...</span>
             <ArticleTags tagList={article.tagList} />

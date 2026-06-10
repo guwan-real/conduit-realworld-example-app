@@ -23,7 +23,7 @@ const allArticles = async (req, res, next) => {
   try {
     const { loggedUser } = req;
 
-    const { author, tag, favorited, limit = 3, offset = 0 } = req.query;
+    const { author, tag, favorited, status, limit = 3, offset = 0 } = req.query;
     const searchOptions = {
       include: [
         {
@@ -43,6 +43,15 @@ const allArticles = async (req, res, next) => {
       offset: offset * limit,
       order: [["createdAt", "DESC"]],
     };
+
+    // 如果请求草稿，必须是登录用户查询自己的草稿
+    if (status === "draft") {
+      if (!loggedUser) throw new UnauthorizedError();
+      searchOptions.where = { ...searchOptions.where, status: "draft" };
+    } else {
+      // 默认只返回已发布文章
+      searchOptions.where = { ...searchOptions.where, status: "published" };
+    }
 
     let articles = { rows: [], count: 0 };
     if (favorited) {
@@ -76,7 +85,7 @@ const createArticle = async (req, res, next) => {
     const { loggedUser } = req;
     if (!loggedUser) throw new UnauthorizedError();
 
-    const { title, description, body, tagList } = req.body.article;
+    const { title, description, body, tagList, status } = req.body.article;
     if (!title) throw new FieldRequiredError("A title");
     if (!description) throw new FieldRequiredError("A description");
     if (!body) throw new FieldRequiredError("An article body");
@@ -90,6 +99,7 @@ const createArticle = async (req, res, next) => {
       title: title,
       description: description,
       body: body,
+      status: status || "published",
     });
 
     for (const tag of tagList) {
@@ -132,7 +142,7 @@ const articlesFeed = async (req, res, next) => {
       limit: parseInt(limit),
       offset: offset * limit,
       order: [["createdAt", "DESC"]],
-      where: { userId: authors.map((author) => author.id) },
+      where: { userId: authors.map((author) => author.id), status: "published" },
     });
 
     for (const article of articles.rows) {
@@ -161,6 +171,13 @@ const singleArticle = async (req, res, next) => {
     });
     if (!article) throw new NotFoundError("Article");
 
+    // 草稿文章仅作者本人可访问
+    if (article.status === "draft") {
+      if (!loggedUser || loggedUser.id !== article.author.id) {
+        throw new ForbiddenError("article");
+      }
+    }
+
     appendTagList(article.tagList, article);
     await appendFollowers(loggedUser, article);
     await appendFavorites(loggedUser, article);
@@ -188,13 +205,14 @@ const updateArticle = async (req, res, next) => {
       throw new ForbiddenError("article");
     }
 
-    const { title, description, body } = req.body.article;
+    const { title, description, body, status } = req.body.article;
     if (title) {
       article.slug = slugify(title);
       article.title = title;
     }
     if (description) article.description = description;
     if (body) article.body = body;
+    if (status) article.status = status;
     await article.save();
 
     appendTagList(article.tagList, article);
